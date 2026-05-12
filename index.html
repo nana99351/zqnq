@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人图库网 - 云端版</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 腾讯云开发 SDK -->
+    <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.0/cloudbase.full.js"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #8b5cf6;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --bg-color: #f9fafb;
+            --card-bg: #ffffff;
+            --border-color: #e5e7eb;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 24px;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 64px;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 0.2s ease;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--primary-color);
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .upload-btn,
+        .login-btn,
+        .logout-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .login-btn {
+            background: white;
+            color: var(--primary-color);
+            border: 1px solid var(--border-color);
+        }
+
+        .login-btn:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: var(--radius-md);
+            color: var(--primary-color);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        #hero {
+            text-align: center;
+            padding: 120px 24px 60px;
+            background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+        }
+
+        .hero-title-wrapper,
+        .hero-desc-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        #hero h1 {
+            font-size: 48px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        #hero p {
+            font-size: 18px;
+            color: var(--text-secondary);
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .edit-hero-btn {
+            background: rgba(147, 197, 253, 0.3);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--primary-color);
+            transition: all 0.2s ease;
+            opacity: 0.6;
+        }
+
+        .edit-hero-btn:hover {
+            background: rgba(59, 130, 246, 0.2);
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        #hero .upload-btn {
+            padding: 14px 32px;
+            font-size: 16px;
+            margin-top: 32px;
+        }
+
+        .category-nav {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            padding: 24px;
+            flex-wrap: wrap;
+        }
+
+        .category-btn {
+            padding: 8px 20px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .category-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .category-btn.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-color: transparent;
+        }
+
+        #gallery {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+        }
+
+        .loading-gallery {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+            font-size: 16px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card:hover .card-img img {
+            transform: scale(1.03);
+        }
+
+        .card-img {
+            width: 100%;
+            padding-top: 75%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-img img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .card-content {
+            padding: 16px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .card-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .action-btn.edit {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-color);
+        }
+
+        .action-btn.edit:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .action-btn.delete {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        .action-btn.delete:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .detail-modal,
+        .confirm-modal,
+        .edit-modal,
+        .login-modal,
+        .qr-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .detail-modal.active,
+        .confirm-modal.active,
+        .edit-modal.active,
+        .login-modal.active,
+        .qr-modal.active {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .detail-content {
+            background: white;
+            border-radius: var(--radius-lg);
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: hidden;
+            animation: slideUp 0.3s ease;
+            position: relative;
+        }
+
+        .confirm-content,
+        .edit-content,
+        .login-content,
+        .qr-content {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            width: 90%;
+            max-width: 400px;
+            animation: slideUp 0.3s ease;
+            position: relative;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .detail-content img {
+            max-width: 100%;
+            max-height: 70vh;
+            object-fit: contain;
+        }
+
+        .detail-info {
+            padding: 24px;
+        }
+
+        .detail-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .detail-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .detail-meta {
+            margin-top: 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .detail-content .close-btn {
+            top: 8px;
+            right: 8px;
+        }
+
+        .confirm-content h3,
+        .edit-content h3,
+        .login-content h3,
+        .qr-content h3 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .confirm-content p {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .confirm-actions,
+        .edit-actions,
+        .login-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .confirm-btn,
+        .edit-btn,
+        .login-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .confirm-btn.cancel,
+        .edit-btn.cancel,
+        .login-btn.cancel {
+            background: var(--bg-color);
+            color: var(--text-secondary);
+        }
+
+        .confirm-btn.cancel:hover,
+        .edit-btn.cancel:hover,
+        .login-btn.cancel:hover {
+            background: var(--border-color);
+        }
+
+        .confirm-btn.delete {
+            background: #ef4444;
+            color: white;
+        }
+
+        .confirm-btn.delete:hover {
+            background: #dc2626;
+        }
+
+        .edit-btn.save,
+        .login-btn.submit {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .edit-btn.save:hover,
+        .login-btn.submit:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .edit-content input,
+        .edit-content select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.2s ease;
+        }
+
+        .edit-content input:focus,
+        .edit-content select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .login-content input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: border-color 0.2s ease;
+        }
+
+        .login-content input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .login-error {
+            color: #ef4444;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 12px;
+            padding: 8px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: var(--radius-sm);
+            display: none;
+        }
+
+        .login-error.active {
+            display: block;
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .qr-image-container {
+            text-align: center;
+            margin: 24px 0;
+        }
+
+        .qr-placeholder {
+            width: 180px;
+            height: 180px;
+            background: var(--bg-color);
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            color: var(--text-muted);
+        }
+
+        .qr-placeholder i {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .qr-placeholder p {
+            font-size: 12px;
+        }
+
+        .qr-desc {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .admin-only {
+            display: none;
+        }
+
+        .admin-logged-in .admin-only {
+            display: inline-flex;
+        }
+
+        .admin-logged-in .non-admin {
+            display: none;
+        }
+
+        #contact {
+            padding: 60px 24px;
+            background: white;
+            border-top: 1px solid var(--border-color);
+            margin-top: 32px;
+        }
+
+        .contact-container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .contact-container h2 {
+            font-size: 28px;
+            margin-bottom: 16px;
+        }
+
+        .contact-container p {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-size: 16px;
+        }
+
+        .email-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .editable-email {
+            padding: 10px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            width: 220px;
+            text-align: center;
+            background: white;
+        }
+
+        .editable-email:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .copy-btn {
+            padding: 10px 20px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: var(--radius-md);
+            color: var(--primary-color);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .copy-btn:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+        }
+
+        .social-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .social-link {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .social-link:hover {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-color);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .social-input {
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            width: 140px;
+            text-align: center;
+        }
+
+        .social-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .social-edit-btn {
+            padding: 4px 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .social-edit-btn:hover {
+            background: #2563eb;
+        }
+
+        .contact-funny {
+            margin-top: 24px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        footer {
+            padding: 24px;
+            text-align: center;
+            background: var(--bg-color);
+            border-top: 1px solid var(--border-color);
+        }
+
+        footer p {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        #backToTop {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 56px;
+            height: 56px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            visibility: hidden;
+            z-index: 100;
+        }
+
+        #backToTop.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #backToTop:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 2000;
+        }
+
+        .toast.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* 云同步状态指示器 */
+        .cloud-status {
+            font-size: 12px;
+            margin-left: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: normal;
+        }
+
+        @media (max-width: 1023px) {
+            #gallery {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 16px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            #gallery {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+                padding: 24px 12px;
+            }
+            
+            .nav-links {
+                display: none;
+            }
+            
+            .menu-toggle {
+                display: block;
+            }
+            
+            .nav-links.active {
+                display: flex;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(20px);
+                padding: 16px 24px;
+                gap: 16px;
+                border-bottom: 1px solid var(--border-color);
+            }
+            
+            #hero h1 {
+                font-size: 32px;
+            }
+            
+            .logo {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body class="admin-only-hidden">
+    <nav>
+        <div class="nav-container">
+            <div class="logo" id="logo">个人图库网 <span class="cloud-status" id="cloudStatus">☁️ 连接中...</span></div>
+            <div class="nav-links" id="navLinks">
+                <a href="#" data-category="all" class="active">图库</a>
+                <a href="#contact">联系</a>
+                <a href="#login" class="non-admin">登录</a>
+                <div class="admin-only" id="adminPanel">
+                    <span class="admin-info">
+                        <i class="fas fa-user"></i>
+                        <span>管理员</span>
+                    </span>
+                    <button class="logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>退出</span>
+                    </button>
+                </div>
+                <button class="upload-btn admin-only" id="navUploadBtn">
+                    <i class="fas fa-upload"></i>
+                    <span>上传图片</span>
+                </button>
+            </div>
+            <button class="menu-toggle" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <section id="hero">
+        <div class="hero-title-wrapper">
+            <h1 id="heroTitle">发现美好瞬间</h1>
+            <button class="edit-hero-btn admin-only" id="editHeroTitleBtn">
+                <i class="fas fa-pencil"></i>
+            </button>
+        </div>
+        <div class="hero-desc-wrapper">
+            <p id="heroDesc">上传并管理您的珍贵照片，记录生活中的每一个精彩时刻</p>
+            <button class="edit-hero-btn admin-only" id="editHeroDescBtn">
+                <i class="fas fa-pencil"></i>
+            </button>
+        </div>
+        <button class="upload-btn admin-only" id="heroUploadBtn">
+            <i class="fas fa-plus"></i>
+            <span>开始上传</span>
+        </button>
+    </section>
+
+    <div class="category-nav">
+        <button class="category-btn active" data-category="all">全部</button>
+        <button class="category-btn" data-category="首页设计">首页设计</button>
+        <button class="category-btn" data-category="海报设计">海报设计</button>
+        <button class="category-btn" data-category="详情设计">详情设计</button>
+        <button class="category-btn" data-category="主图设计">主图设计</button>
+        <button class="category-btn" data-category="其他">其他</button>
+    </div>
+
+    <div id="gallery">
+        <div class="loading-gallery">
+            <i class="fas fa-spinner fa-pulse"></i> 加载作品中...
+        </div>
+    </div>
+
+    <div id="contact">
+        <div class="contact-container">
+            <h2>联系我</h2>
+            <p>有任何问题或合作意向，欢迎随时联系我</p>
+            
+            <div class="email-container">
+                <input type="text" id="emailInput" class="editable-email non-admin" value="hello@example.com" readonly>
+                <input type="text" id="emailInputAdmin" class="editable-email admin-only" value="hello@example.com">
+                <button class="copy-btn" id="copyEmailBtn">
+                    <i class="fas fa-copy"></i>
+                    <span>复制</span>
+                </button>
+                <button class="social-edit-btn admin-only" id="saveEmailBtn">保存</button>
+            </div>
+            
+            <div class="social-links">
+                <div class="social-item">
+                    <div class="social-link" id="wechatLink">
+                        <i class="fab fa-weixin"></i>
+                    </div>
+                    <input type="text" id="wechatInput" class="social-input admin-only" value="example_wx">
+                    <button class="social-edit-btn admin-only" id="saveWechatBtn">保存</button>
+                </div>
+                <div class="social-item">
+                    <div class="social-link" id="emailLink">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <p class="contact-funny">随时找我聊天 💬</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>© <span id="currentYear"></span> 个人图库网. All rights reserved.</p>
+    </footer>
+
+    <button id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <div class="toast" id="toast"></div>
+
+    <input type="file" id="fileInput" accept="image/*" multiple>
+
+    <div class="detail-modal" id="detailModal">
+        <div class="detail-content">
+            <button class="close-btn" id="closeDetail">
+                <i class="fas fa-times"></i>
+            </button>
+            <img id="detailImage" src="" alt="">
+            <div class="detail-info">
+                <h2 class="detail-title" id="detailTitle"></h2>
+                <p class="detail-desc" id="detailDesc"></p>
+                <p class="detail-meta" id="detailMeta"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-content">
+            <h3>确认删除</h3>
+            <p>确定要删除这张图片吗？此操作无法撤销。</p>
+            <div class="confirm-actions">
+                <button class="confirm-btn cancel" id="cancelDelete">取消</button>
+                <button class="confirm-btn delete" id="confirmDelete">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="edit-modal" id="editModal">
+        <div class="edit-content">
+            <h3>编辑图片</h3>
+            <input type="text" id="editTitleInput" placeholder="输入图片标题">
+            <select id="editCategoryInput">
+                <option value="首页设计">首页设计</option>
+                <option value="海报设计">海报设计</option>
+                <option value="详情设计">详情设计</option>
+                <option value="主图设计">主图设计</option>
+                <option value="其他">其他</option>
+            </select>
+            <div class="edit-actions">
+                <button class="edit-btn cancel" id="cancelEdit">取消</button>
+                <button class="edit-btn save" id="saveEdit">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="edit-modal" id="heroEditModal">
+        <div class="edit-content">
+            <h3 id="heroEditTitle">编辑标题</h3>
+            <input type="text" id="heroEditInput" placeholder="请输入内容">
+            <div class="edit-actions">
+                <button class="edit-btn cancel" id="cancelHeroEdit">取消</button>
+                <button class="edit-btn save" id="saveHeroEdit">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="login-modal" id="loginModal">
+        <div class="login-content">
+            <h3>管理员登录</h3>
+            <div class="login-error" id="loginError"></div>
+            <input type="text" id="loginUsername" placeholder="用户名">
+            <input type="password" id="loginPassword" placeholder="密码">
+            <div class="login-actions">
+                <button class="login-btn cancel" id="cancelLogin">取消</button>
+                <button class="login-btn submit" id="submitLogin">登录</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="qr-modal" id="qrModal">
+        <div class="qr-content">
+            <button class="close-btn qr-close" id="qrClose">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 id="qrTitle">微信二维码</h3>
+            <div class="qr-image-container">
+                <div class="qr-placeholder">
+                    <i class="fas fa-qrcode"></i>
+                    <p>微信扫码添加好友</p>
+                </div>
+            </div>
+            <p class="qr-desc" id="qrDesc">wechat: example_wx</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 腾讯云开发配置 ====================
+        // ✅ 已配置您的环境ID
+        const CLOUD_ENV_ID = 'znana-51-d7gl6qtz0f656faa4';
+        
+        // 全局变量
+        let app = null;
+        let db = null;
+        let isCloudReady = false;
+        let images = [];
+        let currentImageId = null;
+        let currentCategory = 'all';
+        
+        // 预设分类
+        const categories = ['首页设计', '海报设计', '详情设计', '主图设计', '其他'];
+
+        // ==================== 腾讯云初始化 ====================
+        async function initCloud() {
+            try {
+                document.getElementById('cloudStatus').innerHTML = '☁️ 连接中...';
+                document.getElementById('cloudStatus').style.background = 'rgba(59,130,246,0.1)';
+                document.getElementById('cloudStatus').style.color = '#3b82f6';
+                
+                app = cloudbase.init({
+                    env: CLOUD_ENV_ID
+                });
+                
+                // 匿名登录
+                const auth = app.auth();
+                await auth.anonymousAuthProvider().signIn();
+                
+                db = app.database();
+                isCloudReady = true;
+                
+                document.getElementById('cloudStatus').innerHTML = '☁️ 云端已连接';
+                document.getElementById('cloudStatus').style.background = 'rgba(34,197,94,0.1)';
+                document.getElementById('cloudStatus').style.color = '#22c55e';
+                
+                // 从云数据库加载数据
+                await loadFromCloud();
+                return true;
+            } catch (error) {
+                console.error('云开发初始化失败:', error);
+                document.getElementById('cloudStatus').innerHTML = '⚠️ 离线模式';
+                document.getElementById('cloudStatus').style.background = 'rgba(239,68,68,0.1)';
+                document.getElementById('cloudStatus').style.color = '#ef4444';
+                // 降级到本地存储
+                loadFromLocalStorage();
+                return false;
+            }
+        }
+
+        // ==================== 云数据库操作 ====================
+        async function loadFromCloud() {
+            if (!isCloudReady) {
+                loadFromLocalStorage();
+                return;
+            }
+            
+            try {
+                const collection = db.collection('gallery_images');
+                const res = await collection.get();
+                
+                if (res.data && res.data.length > 0) {
+                    images = res.data;
+                    console.log('从云端加载成功，共', images.length, '张图片');
+                } else {
+                    // 云端没有数据，尝试从本地迁移或生成默认数据
+                    const stored = localStorage.getItem('gallery_images');
+                    if (stored) {
+                        images = JSON.parse(stored);
+                        console.log('从本地迁移数据到云端...');
+                        await migrateToCloud();
+                    } else {
+                        images = generateRandomImages();
+                        console.log('生成默认示例数据');
+                        await syncToCloud();
+                    }
+               
