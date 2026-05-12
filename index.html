@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>个人图库网 - 云端版</title>
+    <title>个人图库网 - 云端同步版</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- 腾讯云开发 SDK -->
     <script src="https://imgcache.qq.com/qcloud/cloudbase-js-sdk/1.7.0/cloudbase.full.js"></script>
@@ -65,6 +65,18 @@
             -webkit-text-fill-color: transparent;
             background-clip: text;
             cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cloud-status {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(59,130,246,0.1);
+            color: var(--primary-color);
+            font-weight: normal;
         }
 
         .nav-links {
@@ -395,7 +407,6 @@
             max-height: 90vh;
             overflow: hidden;
             animation: slideUp 0.3s ease;
-            position: relative;
         }
 
         .confirm-content,
@@ -408,7 +419,6 @@
             width: 90%;
             max-width: 400px;
             animation: slideUp 0.3s ease;
-            position: relative;
         }
 
         @keyframes slideUp {
@@ -663,7 +673,7 @@
             margin-bottom: 16px;
         }
 
-        .contact-container p {
+        .contact-container > p {
             color: var(--text-secondary);
             margin-bottom: 32px;
             font-size: 16px;
@@ -852,15 +862,6 @@
             display: none;
         }
 
-        /* 云同步状态指示器 */
-        .cloud-status {
-            font-size: 12px;
-            margin-left: 12px;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-weight: normal;
-        }
-
         @media (max-width: 1023px) {
             #gallery {
                 grid-template-columns: repeat(3, 1fr);
@@ -907,14 +908,17 @@
         }
     </style>
 </head>
-<body class="admin-only-hidden">
+<body>
     <nav>
         <div class="nav-container">
-            <div class="logo" id="logo">个人图库网 <span class="cloud-status" id="cloudStatus">☁️ 连接中...</span></div>
+            <div class="logo" id="logo">
+                个人图库网
+                <span class="cloud-status" id="cloudStatus">📁 本地模式</span>
+            </div>
             <div class="nav-links" id="navLinks">
                 <a href="#" data-category="all" class="active">图库</a>
                 <a href="#contact">联系</a>
-                <a href="#login" class="non-admin">登录</a>
+                <a href="#" id="loginLink" class="non-admin">登录</a>
                 <div class="admin-only" id="adminPanel">
                     <span class="admin-info">
                         <i class="fas fa-user"></i>
@@ -976,7 +980,7 @@
             <p>有任何问题或合作意向，欢迎随时联系我</p>
             
             <div class="email-container">
-                <input type="text" id="emailInput" class="editable-email non-admin" value="hello@example.com" readonly>
+                <input type="text" id="emailInput" class="editable-email" value="hello@example.com" readonly>
                 <input type="text" id="emailInputAdmin" class="editable-email admin-only" value="hello@example.com">
                 <button class="copy-btn" id="copyEmailBtn">
                     <i class="fas fa-copy"></i>
@@ -1080,6 +1084,7 @@
                 <button class="login-btn cancel" id="cancelLogin">取消</button>
                 <button class="login-btn submit" id="submitLogin">登录</button>
             </div>
+            <p style="text-align: center; margin-top: 16px; font-size: 12px; color: #9ca3af;">演示账号: admin / pic123</p>
         </div>
     </div>
 
@@ -1100,8 +1105,8 @@
     </div>
 
     <script>
-        // ==================== 腾讯云开发配置 ====================
-        // ✅ 已配置您的环境ID
+        // ==================== 腾讯云配置 ====================
+        // ⚠️ 请将下面的环境ID替换为您在腾讯云控制台获取的ID
         const CLOUD_ENV_ID = 'znana-51-d7gl6qtz0f656faa4';
         
         // 全局变量
@@ -1115,66 +1120,67 @@
         // 预设分类
         const categories = ['首页设计', '海报设计', '详情设计', '主图设计', '其他'];
 
+        // ==================== 初始化 ====================
+        async function init() {
+            document.getElementById('currentYear').textContent = new Date().getFullYear();
+            updateLoginState();
+            
+            // 恢复英雄区内容
+            const storedTitle = localStorage.getItem('heroTitle');
+            const storedDesc = localStorage.getItem('heroDesc');
+            if (storedTitle) document.getElementById('heroTitle').textContent = storedTitle;
+            if (storedDesc) document.getElementById('heroDesc').textContent = storedDesc;
+            
+            // 恢复联系方式
+            const savedEmail = localStorage.getItem('contactEmail');
+            const savedWechat = localStorage.getItem('contactWechat');
+            if (savedEmail) {
+                document.getElementById('emailInput').value = savedEmail;
+                document.getElementById('emailInputAdmin').value = savedEmail;
+            }
+            if (savedWechat) {
+                document.getElementById('wechatInput').value = savedWechat;
+            }
+            
+            // 加载图片数据（优先从云端）
+            await initCloud();
+            
+            // 如果没有云端数据，则从本地加载
+            if (!isCloudReady || images.length === 0) {
+                loadFromLocalStorage();
+            }
+            
+            renderGallery();
+        }
+        
         // ==================== 腾讯云初始化 ====================
         async function initCloud() {
             try {
-                document.getElementById('cloudStatus').innerHTML = '☁️ 连接中...';
-                document.getElementById('cloudStatus').style.background = 'rgba(59,130,246,0.1)';
-                document.getElementById('cloudStatus').style.color = '#3b82f6';
+                updateCloudStatus('connecting', '☁️ 连接中...');
                 
                 app = cloudbase.init({
                     env: CLOUD_ENV_ID
                 });
                 
-                // 匿名登录
                 const auth = app.auth();
-                await auth.anonymousAuthProvider().signIn();
-                
+                await auth.signInAnonymously();
                 db = app.database();
                 isCloudReady = true;
                 
-                document.getElementById('cloudStatus').innerHTML = '☁️ 云端已连接';
-                document.getElementById('cloudStatus').style.background = 'rgba(34,197,94,0.1)';
-                document.getElementById('cloudStatus').style.color = '#22c55e';
+                updateCloudStatus('online', '☁️ 云端已连');
                 
-                // 从云数据库加载数据
+                // 从云端加载数据
                 await loadFromCloud();
-                return true;
             } catch (error) {
-                console.error('云开发初始化失败:', error);
-                document.getElementById('cloudStatus').innerHTML = '⚠️ 离线模式';
-                document.getElementById('cloudStatus').style.background = 'rgba(239,68,68,0.1)';
-                document.getElementById('cloudStatus').style.color = '#ef4444';
-                // 降级到本地存储
-                loadFromLocalStorage();
-                return false;
+                console.log('云端连接失败，使用本地模式', error);
+                updateCloudStatus('offline', '📁 本地模式');
+                isCloudReady = false;
             }
         }
-
-        // ==================== 云数据库操作 ====================
-        async function loadFromCloud() {
-            if (!isCloudReady) {
-                loadFromLocalStorage();
-                return;
-            }
-            
-            try {
-                const collection = db.collection('gallery_images');
-                const res = await collection.get();
-                
-                if (res.data && res.data.length > 0) {
-                    images = res.data;
-                    console.log('从云端加载成功，共', images.length, '张图片');
-                } else {
-                    // 云端没有数据，尝试从本地迁移或生成默认数据
-                    const stored = localStorage.getItem('gallery_images');
-                    if (stored) {
-                        images = JSON.parse(stored);
-                        console.log('从本地迁移数据到云端...');
-                        await migrateToCloud();
-                    } else {
-                        images = generateRandomImages();
-                        console.log('生成默认示例数据');
-                        await syncToCloud();
-                    }
-               
+        
+        function updateCloudStatus(status, text) {
+            const statusEl = document.getElementById('cloudStatus');
+            if (!statusEl) return;
+            statusEl.textContent = text;
+            if (status === 'online') {
+                statusEl.style.background = 'rg
